@@ -1,7 +1,7 @@
 // Opens the real app in a real browser, with a stand-in for the account's storage that several "devices" can share.
 import { createRequire } from 'node:module'; import { serve } from './serve.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
-export const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }, LAPTOP = { viewport: { width: 1366, height: 800 } };
+export const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }, LAPTOP = { viewport: { width: 1100, height: 680 } };
 let server, browser, errors = [];
 export let PORT = 0;
 export async function up() { server = await serve(0); PORT = server.address().port; browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); }
@@ -9,10 +9,11 @@ export async function down() { await browser.close(); server.close(); }
 export async function clear() { for (const c of browser.contexts()) await c.close(); }
 export const pageErrors = () => errors;
 export const account = (docs = {}) => ({ docs: new Map(Object.entries(docs)), pages: new Set(), down: false });
-export async function device(acct, shape = PHONE, { no3d = false } = {}) {
+export async function device(acct, shape = PHONE, { no3d = false, tour = false } = {}) {
   const ctx = await browser.newContext(shape), p = await ctx.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !(no3d && /WebGL/.test(m.text())) && !/ERR_FAILED|Failed to load/.test(m.text())) errors.push(m.text()); });
   await ctx.route(/fonts\.g/, r => r.abort());
   const tell = async () => { for (const q of acct.pages) await q.evaluate(d => window.__cloud?.(d), [...acct.docs]).catch(() => {}); };
+  if (!tour) await ctx.addInitScript(() => { try { localStorage.setItem('idea-architect-toured', '1'); } catch { /* blocked */ } });
   if (acct) {
     acct.pages.add(p); await ctx.exposeFunction('__get', k => { if (acct.down || p.__off) throw new Error('unavailable'); return acct.docs.get(k) || null; });
     await ctx.exposeFunction('__set', async (k, v) => { if (acct.down || p.__off) throw new Error('unavailable'); acct.docs.set(k, v); for (const q of acct.pages) if (!q.__off) q.evaluate(d => window.__cloud?.(d), [...acct.docs]).catch(() => {}); });

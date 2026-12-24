@@ -6,7 +6,7 @@ import { stageOf } from './rules.js';
 import { el, btn, icon, tint, quote } from './ui.js';
 import { S, idea, shown, report, act, arm, step, pick, go, land, locked, play, stopWatch, addThoughts, say, render, stageName, remember } from './app.js';
 
-export const tabsLeft = ['dump', 'build'], tabsRight = ['model', 'inspect'];
+export const tabsLeft = ['dump', 'build'], tabsRight = ['model', 'inspect', 'plan'];
 const NAMES = { dump: 'Thoughts', build: 'Build', inspect: 'Inspect', model: 'Model', plan: 'Plan' };
 export const tabName = t => NAMES[t];
 export const extra = { build: [], inspect: [], dump: [], next: null };   // later stages add to these

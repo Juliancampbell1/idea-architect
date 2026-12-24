@@ -17,6 +17,7 @@ label,.lb{display:block;font-size:14px;font-weight:500;margin:14px 0 4px}
 
 /* phone first: the lot on top, one sheet under it, five steps at the bottom */
 #app{height:100%;height:100dvh;display:grid;grid-template:minmax(0,46fr) minmax(0,54fr) auto/minmax(0,1fr)}
+#app:where(.listing){grid-template-rows:minmax(290px,46fr) minmax(0,54fr) auto}
 #app.biglot{grid-template-rows:minmax(0,74fr) minmax(0,26fr) auto}
 #app.tall{grid-template-rows:minmax(150px,20fr) minmax(0,80fr) auto}
 #lot{position:relative;overflow:hidden;grid-area:1/1/2/2}
@@ -25,14 +26,14 @@ label,.lb{display:block;font-size:14px;font-weight:500;margin:14px 0 4px}
 .panel{overflow:auto;padding:16px;flex:1;overscroll-behavior:contain}.tabs{display:none}
 .phone #left,.phone #right{display:none}.phone #left.show,.phone #right.show{display:flex}
 #nav{grid-area:3/1/4/2;display:flex;background:#fff;border-top:1.5px solid var(--line);padding:4px 6px calc(4px + env(safe-area-inset-bottom))}
-#nav button{flex:1;padding:6px 2px;background:none;font-size:14px;min-height:48px;position:relative}
+#nav button{flex:1 1 auto;padding:6px 2px;background:none;font-size:14px;min-height:48px;position:relative}
 #nav [aria-current],.tabs [aria-current]{background:var(--ink);color:#fff}
 .dot{display:inline-block;min-width:20px;border-radius:10px;background:var(--warn);color:#2a1a00;font-size:13px;line-height:20px;padding:0 5px;font-weight:700;margin-left:4px}
 #nav .dot{position:absolute;top:0;right:4px;margin:0}
 
 #bar,#row2,#tools{position:absolute;left:10px;right:10px;display:flex;gap:8px;pointer-events:none}#bar>*,#row2>button,#tools>*{pointer-events:auto}
 #bar{top:10px}#bar button,#tools button{background:#fff}#name{border-color:transparent;font-weight:700;max-width:420px;flex:1}
-#row2{top:60px;align-items:center;flex-wrap:wrap}#out{background:#fff;font-size:14px;padding:6px 12px;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pill{min-height:44px;background:var(--ink);color:#fff;font-size:14px;padding:6px 12px}#stat{color:#fff;font-size:13px;text-shadow:0 1px 3px #0b1c4a}
+#row2{top:60px;align-items:center;flex-wrap:wrap}#out{order:3;background:#fff;font-size:14px;padding:6px 12px;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pill{min-height:44px;background:var(--ink);color:#fff;font-size:14px;padding:6px 12px}#stat{flex:1 1 70px;line-height:1.2;color:#fff;font-size:13px;text-shadow:0 1px 3px #0b1c4a}
 @media(hover:hover){#pill:hover:not(:disabled){background:#22366f}}
 #tools{bottom:10px}.phone #tools{bottom:12px;gap:6px}#tools button{font-size:14px;padding:6px 11px}.phone #tools button{font-size:13.5px;padding:6px 8px}.phone #labs div{width:118px}#tools button[aria-pressed=true]{background:var(--ink);color:#fff}
 #hint{position:absolute;left:10px;bottom:62px;max-width:calc(100% - 20px);background:var(--ink);color:#fff;border-radius:12px;padding:7px 12px;font-weight:500;font-size:15px;pointer-events:none}#hint:empty{display:none}
@@ -59,12 +60,14 @@ label,.lb{display:block;font-size:14px;font-weight:500;margin:14px 0 4px}
 .big{font-size:22px;line-height:1.25;font-weight:700;margin:4px 0 8px;overflow-wrap:anywhere}
 progress{appearance:none;-webkit-appearance:none;border:0;width:100%;height:10px;display:block;margin:8px 0 12px;border-radius:9px;overflow:hidden;background:var(--soft)}progress::-webkit-progress-bar{background:var(--soft)}progress::-webkit-progress-value{background:var(--hot)}progress::-moz-progress-bar{background:var(--hot)}
 #dlg{position:fixed;inset:0;background:#0b1c4a99;display:grid;place-items:center;padding:14px;overflow:auto;z-index:20}#dlg>div{background:#fff;border-radius:20px;padding:20px;width:min(100%,540px)}
+.page{margin-top:18px;border-top:1.5px solid var(--line);padding-top:14px;overflow-wrap:anywhere}.page h1{font-size:26px}.page p{margin:4px 0}.page h2{color:#1f49b5}.rm{margin:0 0 12px}.rm h3{margin-top:10px}
 .note{background:var(--soft);border-radius:14px;padding:10px 12px;margin-top:10px}
 
 /* the list: the same house without 3D */
-#list{position:absolute;inset:0;background:#fff;overflow:auto;padding:118px 12px 76px}#list ul{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--line)}#list>ul{padding:0;border:0}
+#list{flex:1;min-height:0;background:#fff;overflow:auto;padding:0 12px 24px}#list ul{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--line)}#list>ul{padding:0;border:0}
 #list li button{display:flex;gap:8px;align-items:center;width:100%;text-align:left;margin-top:6px;font-size:15px;overflow-wrap:anywhere}#list li button span{flex:1}#list .empty{border:1.5px dashed var(--line);border-radius:12px;padding:8px 12px;margin-top:6px;color:var(--mute);font-size:15px}
 #list em{font-style:normal;font-size:13px;font-weight:500;background:var(--warn);color:#2a1a00;border-radius:8px;padding:2px 6px;flex:none}
+.listing #lot{display:flex;flex-direction:column;gap:6px;padding:10px 0;background:#fff}.listing #lot>*{flex:none}.listing #lot>:is(canvas,#labs){visibility:hidden}.listing #lot>#list{flex:1;order:1}.listing #lot>:is(#bar,#row2,#tools,#hint){position:static;transform:none;margin:0 10px}.listing #hint{order:2;align-self:flex-start}.listing #tools{order:3}
 .listing #stat{color:var(--ink);text-shadow:none}.listing #name{border-color:var(--line)}.listing #bar button,.listing #tools button:not([aria-pressed=true]){background:var(--soft)}
 
 /* a phone on its side */
@@ -78,4 +81,6 @@ progress{appearance:none;-webkit-appearance:none;border:0;width:100%;height:10px
   .tray{flex-wrap:wrap;overflow:visible}.tray button{flex:1 1 140px}.tall #hint,.tall #tools{display:block}.tall #tools{display:flex}
   #hint{left:50%;transform:translateX(-50%)}#tools{justify-content:center}
 }
+/* the walkthrough takes over the panels */
+.touring #nav,.touring .tabs,.touring #mbtn,.touring #undo,.touring #out{display:none}.touring #pill{pointer-events:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

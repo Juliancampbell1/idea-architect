@@ -15,7 +15,7 @@ import { partPanel, flagBox } from './part.js';
 import { listView } from './list.js';
 import { buildText } from './text.js';
 
-export const S = { sel: null, arm: null, tab: 'dump', left: 'dump', right: 'inspect', tall: false, plan: false, labels: true, list: false, watch: null, past: null, draft: null, why: '', duck: null, hist: [], text: {}, opened: false, sandbox: null };
+export const S = { sel: null, arm: null, tab: 'dump', left: 'dump', right: 'inspect', tall: false, plan: false, labels: true, list: false, watch: null, past: null, draft: null, why: '', duck: null, hist: [], text: {}, opened: false, sandbox: null, tour: null };
 let lot = null, no3d = false, typing = null; const wide = matchMedia('(min-width:1000px)');
 export const store = createStore({ onChange: arrived, onStatus: said, onConflict: () => { if (S.opened) askConflict(); } });
 
@@ -36,6 +36,7 @@ export function type(key, fn) { if (typing !== key) { mark(); typing = key; } fn
 // Changes to a model you haven't saved yet. They undo like everything else.
 export function sketchModel(key, fn) { if (!key || typing !== key) mark(); typing = key; S.draft ||= draftOf(idea().model); fn(S.draft); remember(); if (key) bits(); else render(); }
 export function undo() {
+  if (S.tour) return;
   const h = S.hist.pop(); if (!h) return; typing = null; const I = upgrade(JSON.parse(h.was));
   if (S.sandbox) S.sandbox = I; else { I.rev = undefined; store.save(I); for (const id of h.made) { const m = store.get(id); if (m) { m.gone = true; store.save(m); } } store.cur = I.id; }
   S.past = null; S.arm = null; [S.draft, S.why, S.duck] = h.draft ? JSON.parse(h.draft) : [null, '', null]; remember(); if (S.sel && !byId(I, S.sel)) S.sel = null; stale(); render(); say('Undone');
@@ -54,9 +55,10 @@ export const remember = () => { if (S.sandbox) return; const d = { ...store.getU
 const recall = () => { const d = store.getUi().drafts?.[store.cur]; if (d) [S.draft, S.why, S.duck] = d; };   // an unsaved model is still there next time
 
 // ---- placing
-export function land(p, fn) { const a = S.arm; act(I => { fn(I, a); S.arm = null; S.sel = a.id; }); const n = report().flags.filter(f => f.id === a.id).length; say(n ? 'Placed. It’s striped until it’s finished.' : 'Placed'); }
+export function land(p, fn) { const a = S.arm; act(I => { fn(I, a); S.arm = null; S.sel = a.id; }); const n = report().flags.filter(f => f.id === a.id).length; say(n ? 'Placed. It’s striped until it’s finished.' : 'Placed'); S.tour?.landed?.(); }
 function tap({ x, z, slot, id }) {
   if (S.arm) return land(S.arm.p, (I, a) => { const s = a.p === 'room' ? a.slot || (slot && !slot.includes(':') ? slot : '') : ''; build.placeAt(I, a.id, a.p, x, z, s); });
+  if (S.tour) return;
   const i = id && byId(shown(), id); if (id && id === S.sel && i.link && store.get(i.link)) return open(i.link);   // tap a room again to go inside
   pick(id && id !== S.sel ? id : null);
 }
@@ -93,15 +95,16 @@ let lastKey = '';
 export function render(top) {
   if (!idea()) return; const w = isWide(), a = document.activeElement, id = a?.id, at = a && 'selectionStart' in a ? [a.selectionStart, a.selectionEnd] : null, app = $('app'), I = idea();
   const part = S.sel && byId(shown(), S.sel); if (S.sel && !part) S.sel = null;
-  app.className = [w ? 'wide' : 'phone', S.list ? 'listing' : '', S.big ? 'biglot' : S.tall && !S.arm ? 'tall' : ''].join(' ');
-  const cover = S.watch ? screens.watch : part ? () => partPanel(part) : null;
+  app.className = [w ? 'wide' : 'phone', S.tour ? 'touring' : '', S.list ? 'listing' : '', S.big ? 'biglot' : !w && !part && !S.watch && S.tab === 'plan' ? 'tall' : ''].join(' ');
+  const cover = S.tour ? screens.tour : S.watch ? screens.watch : part ? () => partPanel(part) : null;
   if (w) { fill($('lpanel'), screens[S.left]()); fill($('rpanel'), cover ? cover() : screens[S.right]()); $('ltabs').replaceChildren(...tabs(tabsLeft)); $('rtabs').replaceChildren(...tabs(tabsRight)); $('nav').replaceChildren(); }
   else { const r = !!cover || tabsRight.includes(S.tab); $('left').classList.toggle('show', !r); $('right').classList.toggle('show', r); $(r ? 'lpanel' : 'rpanel').replaceChildren(); fill($(r ? 'rpanel' : 'lpanel'), cover ? cover() : screens[S.tab]()); $('ltabs').replaceChildren(); $('rtabs').replaceChildren(); $('nav').replaceChildren(...tabs([...tabsLeft, ...tabsRight])); }
   const cur = w ? cover ? [S.left] : [S.left, S.right] : cover ? [] : [S.tab]; for (const t of cur) $('tab-' + t)?.setAttribute('aria-current', 'step');
   if (document.activeElement !== $('name')) $('name').value = I.name; $('name').disabled = !!S.past || !!S.sandbox;
   $('lab').setAttribute('aria-pressed', S.labels); $('plan').setAttribute('aria-pressed', S.plan); $('big').setAttribute('aria-pressed', !!S.big); $('tools').hidden = !!S.watch; for (const t of ['cen', 'lab', 'plan']) $(t).hidden = S.list;
   $('list').hidden = !S.list; const key = [S.tab, S.left, S.right, S.sel, !!S.watch, I.id].join(); if (top || key !== lastKey) { $('rpanel').scrollTop = 0; if (!w || lastKey.split(',')[1] !== S.left) $('lpanel').scrollTop = 0; } lastKey = key;
-  if (S.arm) say(S.list ? 'Pick where it goes' : S.arm.p === 'slab' ? 'Tap the lot to set it down' : ['post', 'door', 'pane', 'cap'].includes(S.arm.p) ? 'Tap the room it belongs to' : 'Tap the lot to set it down'); else if (S.watch) say(`Building ${S.watch.k + 1} of ${S.watch.ids.length}`); else if (part) say(locked() ? '' : part.p && !S.list ? 'Drag it to move it' : ''); else say(placed(shown()).length ? 'Tap a part to open it' : '');
+  $('left').inert = !!S.tour;
+  if (S.arm) say(S.list ? 'Pick where it goes' : S.arm.p === 'slab' ? 'Tap the lot to set it down' : ['post', 'door', 'pane', 'cap'].includes(S.arm.p) ? 'Tap the room it belongs to' : 'Tap the lot to set it down'); else if (S.watch) say(`Building ${S.watch.k + 1} of ${S.watch.ids.length}`); else if (part) say(locked() ? '' : part.p && !S.list ? 'Drag it to move it' : ''); else say(placed(shown()).length && !S.list ? 'Tap a part to open it' : '');
   const up = parentOf(); $('out').hidden = !up; if (up) { $('out').textContent = `Back to ${up.name || 'Untitled idea'}`; $('out').onclick = () => { const r = up.items.find(i => i.link === I.id); open(up.id); if (r) pick(r.id); }; }
   lot?.setPlan(S.plan); bits();
   if (id && document.activeElement?.id !== id && !dialogOpen()) { const n = $(id); if (n) { n.focus({ preventScroll: true }); if (at && n.setSelectionRange) try { n.setSelectionRange(...at); } catch { /* not a text box */ } } }
@@ -114,7 +117,9 @@ function lose3d() { no3d = true; S.list = true; lot = null; render(); }
 let saved = 'device'; const SAID = { account: 'Saved to your account', device: 'Saved on this device only', none: 'Couldn’t save. Copy your build from the menu.' };
 export const savedText = () => S.sandbox ? 'Sample, not saved' : SAID[saved];
 function said(s) { saved = s; const t = $('stat'); if (t) t.textContent = savedText(); }
-function arrived(id) { if (id !== store.cur || !S.opened) return; const p = document.activeElement; if (p?.closest?.('.panel')) p.blur(); S.hist = S.hist.filter(h => h.id !== id); stale(); if (!S.sandbox) { render(); say('Updated from your other device'); } }
+function arrived(id) {
+  const I = S.opened && !S.sandbox && idea(); if (I?.fresh && !I.items.length && !I.model.set && I.name === 'New idea' && !S.draft && I.id !== id && !store.get(id).gone) { I.gone = true; store.save(I); return open(id); }   // your ideas came in late: drop the blank stand-in
+  if (id !== store.cur || !S.opened) return; const p = document.activeElement; if (p?.closest?.('.panel')) p.blur(); S.hist = S.hist.filter(h => h.id !== id); stale(); if (!S.sandbox) { render(); say('Updated from your other device'); } }
 function askConflict() {
   const c = store.conflicts[0]; if (!c || S.sandbox) return; const m = store.get(c.id), box = (t, I, theirs) => el('div', { className: 'card' }, el('h3', { textContent: t }), el('p', { textContent: `Last changed ${new Date(I.at).toLocaleString()}. ${placed(I).length} of ${I.items.length} thoughts on the lot, version ${I.ver}.` }), el('div', { className: 'r top' }, btn('Use this one', () => { const o = store.resolve(c.id, theirs); closeDialog(); open(c.id); say(`The other is saved as “${o.name}”`); askConflict(); }, 'go')));
   dialog(`“${m.name}” changed in two places`, [el('p', { textContent: 'Pick the one to keep working on. The other is kept too, as its own idea in your list.' }), box('On this device', m, false), box('On your other device', c.theirs, true)], { closable: false });
@@ -126,7 +131,7 @@ function menu() {
   const list = store.list().sort((a, b) => b.at - a.at), sel = el('select', { id: 'pick', onchange: e => { closeDialog(); open(e.target.value); } }, ...list.map(I => el('option', { value: I.id, textContent: I.name || 'Untitled idea', selected: I.id === store.cur })));
   const paste = el('textarea', { id: 'paste', rows: 4, placeholder: 'One thought per line, or a board you copied' }), copy = btn('Copy my build', () => copyText(copy, buildText(shown(), report())));
   dialog('Menu', [el('label', { htmlFor: 'pick', textContent: 'Your ideas' }), sel, el('div', { className: 'r top' }, btn('New idea', () => { closeDialog(); openNew('New idea'); $('name').focus(); $('name').select(); }, 'go'), ...menuExtra.filter(m => m.near === 'new').map(m => btn(m.t(), () => { closeDialog(); m.f(); }))),
-    el('label', { htmlFor: 'paste', textContent: 'Bring in thoughts' }), paste, el('div', { className: 'r top' }, btn('Add to my tray', () => { const v = paste.value; if (!v.trim()) return paste.focus(); closeDialog(); addThoughts(v); })),
+    ...locked() ? [] : [el('label', { htmlFor: 'paste', textContent: 'Bring in thoughts' }), paste, el('div', { className: 'r top' }, btn('Add to my tray', () => { const v = paste.value; if (!v.trim()) return paste.focus(); closeDialog(); addThoughts(v); }))],
     el('div', { className: 'lb', textContent: 'This build' }), el('div', { className: 'r' }, copy, !locked() && placed(idea()).length ? btn('Clear the lot', () => { closeDialog(); act(build.clearLot); S.sel = null; render(); say('Everything is back in your tray. Undo puts it back.'); }) : null, has3d() ? btn(S.list ? 'Show the 3D lot' : 'Show as a list', () => { closeDialog(); setList(!S.list); }) : null, ...menuExtra.filter(m => m.near !== 'new').map(m => btn(m.t(), () => { closeDialog(); m.f(); }))),
     el('p', { className: 'mu top', textContent: savedText() + (saved === 'device' ? '. It moves to your account when it can connect.' : '') })]);
 }
@@ -137,11 +142,11 @@ export const onOpen = [];
 function start(hot) {
   store.load(hot); const u = store.getUi(); Object.assign(S, { tab: u.tab || 'dump', left: u.left || 'dump', right: u.right || 'inspect', list: !!u.list, labels: u.labels !== false, text: u.text || {} });
   if (!screens[S.tab]) S.tab = 'dump'; if (!screens[S.right]) S.right = 'inspect';
-  $('undo').onclick = undo; $('cen').onclick = () => lot?.center(); $('mbtn').onclick = menu; $('pill').onclick = () => go('inspect');
+  $('undo').onclick = undo; $('cen').onclick = () => lot?.center(); $('mbtn').onclick = menu; $('pill').onclick = () => { if (!S.tour) go('inspect'); };
   $('lab').onclick = () => { S.labels = !S.labels; remember(); render(); }; $('plan').onclick = () => { S.plan = !S.plan; render(); }; $('big').onclick = () => { S.big = !S.big; render(); requestAnimationFrame(() => { lot?.size(); lot?.center(); }); };
   $('name').oninput = e => type('name', I => { I.name = e.target.value; }); $('name').onblur = () => { typing = null; }; $('name').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
   addEventListener('focusout', e => { if (e.target.closest?.('.panel')) typing = null; });
-  addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) && !dialogOpen()) { e.preventDefault(); undo(); } if (e.key === 'Escape' && !dialogOpen()) { if (S.watch) stopWatch(); else if (S.arm) arm(null); else if (S.sel) pick(null); } });
+  addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) && !dialogOpen()) { e.preventDefault(); undo(); } if (e.key === 'Escape' && !dialogOpen() && !S.tour) { if (S.watch) stopWatch(); else if (S.arm) arm(null); else if (S.sel) pick(null); } });
   wide.addEventListener('change', () => render());
   const opened = first => { if (!store.get(store.cur) || store.get(store.cur).gone) store.cur = store.list().sort((a, b) => b.at - a.at)[0]?.id || ''; if (!store.cur) { const I = build.newIdea(); I.fresh = true; store.save(I); store.cur = I.id; } S.opened = true; recall(); begin(); if (first) onOpen.forEach(f => f()); askConflict(); };
   const local = store.get(store.cur) || store.list()[0]; if (local) opened(false);
