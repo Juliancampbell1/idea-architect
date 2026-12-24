@@ -33,6 +33,7 @@ export function upgrade(I) {
   }
   Object.assign(o, { model: cleanModel(I.model), ver: num(I.ver) || 1, verWhy: str(I.verWhy), verAt: num(I.verAt), moved: num(I.moved), next: str(I.next), apart: str(I.apart), step: num(I.step),
     seq: Math.max(num(I.seq), ...o.items.map(i => i.seq), 0), versions: (I.versions || []).filter(v => v && Array.isArray(v.items)).map(cleanVersion) });
+  if (I.rev) o.rev = str(I.rev);
   if (I.vers) o.vers = I.vers.map(str);
   if (I.gone) o.gone = true;
   return settle(o);
