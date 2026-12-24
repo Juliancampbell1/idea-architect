@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Idea architect</title>
+<meta name="claude:search" content="A 3D sandbox for building an idea like a house. Loose thoughts become foundations, rooms, supports, doors, windows, roofs, people and trees that snap to a blueprint lot and stack on each other. A guided step for each part, notes, a structure check and a Watch it build replay. Like The Sims build mode or CAD for brainstorming, concept maps and planning.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light;--ink:#10204a;--blue:#2a5bd7;--soft:#e9effc;--line:#c3d0f0;--hot:#ff5a3c;--mute:#53618a}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;overflow:hidden;background:var(--blue);color:var(--ink);font:400 16px/1.4 Rubik,system-ui,sans-serif}
+#app{height:100%;display:flex;flex-direction:column}
+#lot{flex:1;position:relative;min-height:0;overflow:hidden}#lot canvas{position:absolute;inset:0;width:100%!important;height:100%!important;touch-action:none;display:block}
+#side{background:#fff;border-radius:22px 22px 0 0;padding:16px;max-height:56%;overflow:auto;box-shadow:0 -8px 30px #0b1c4a40;position:relative}
+@media(min-width:860px){#app{flex-direction:row}#side{width:390px;max-height:none;border-radius:0;padding:24px}}
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:12px;background:var(--soft);padding:8px 14px;font-weight:500;cursor:pointer;transition:transform .12s,background .12s}
+button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:default}
+@media(hover:hover){button:hover:not(:disabled){background:#d6e1fa}.go:hover:not(:disabled){background:#e94628}}
+.go{background:var(--hot);color:#2a0800;font-weight:700}
+:focus-visible{outline:3px solid #0b1c4a;outline-offset:2px}
+input,textarea,select{width:100%;border:1.5px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px;font-size:16px;min-height:44px}textarea{resize:vertical;display:block}
+h1,h2{font-size:23px;line-height:1.15;margin:0;font-weight:700;text-wrap:balance}p{margin:6px 0 12px}.mu{color:var(--mute);font-size:15px}
+.r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.r.n{flex-wrap:nowrap}.f{flex:1}
+#bar{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:8px;pointer-events:none}#bar>*{pointer-events:auto}
+#name{background:#fff;border-color:transparent;font-weight:700;max-width:420px}#bar button,#tools button{background:#fff}
+#tools{position:absolute;right:12px;bottom:14px;display:flex;flex-direction:column;gap:6px}#tools button{font-size:14px;padding:6px 12px}
+#tools button[aria-pressed=true]{background:var(--ink);color:#fff}
+#hint{position:absolute;left:12px;bottom:14px;max-width:calc(100% - 130px);background:var(--ink);color:#fff;border-radius:12px;padding:9px 13px;font-weight:500;font-size:15px}
+#labs div{position:absolute;left:0;top:0;width:136px;background:#fff;border-radius:9px;padding:5px 8px;font-size:13px;line-height:1.2;font-weight:500;pointer-events:none;border-bottom:4px solid var(--c)}
+#labs span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#labs .on{background:var(--ink);color:#fff}
+.steps{display:flex;gap:4px;margin-bottom:12px}.steps button{flex:1;padding:0;border-radius:10px;background:var(--soft);display:grid;place-items:center}.steps button[aria-current]{background:var(--ink)}.ic{width:26px;height:26px;display:block;fill:var(--c);stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}.steps [aria-current]{color:#fff}
+.tray{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;margin:0 -2px;scroll-snap-type:x proximity}
+.tray button{flex:0 0 178px;text-align:left;align-items:flex-start;min-height:78px;font-size:15px;line-height:1.25;scroll-snap-align:start;border:2px solid transparent;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.tray button.fit{background:#fff;border-color:var(--c)}.tray button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}.tray small{font-size:13px;opacity:.8;font-weight:400}
+@media(min-width:860px){.tray{flex-wrap:wrap;overflow:visible}.tray button{flex:1 1 150px}}
+.chk{border-top:1.5px solid var(--line);margin-top:12px;padding-top:10px;font-size:15px}
+.parts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 12px}.parts button{padding:6px 2px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:5px;justify-content:center;min-height:54px}.parts [aria-pressed=true]{background:var(--ink);color:#fff}
+label{display:block;font-size:14px;font-weight:500;margin:10px 0 4px}
+.big{font-size:22px;line-height:1.25;font-weight:700;margin:4px 0 8px}
+progress{appearance:none;-webkit-appearance:none;border:0;width:100%;height:8px;display:block;margin-bottom:12px;border-radius:9px;overflow:hidden;background:var(--soft)}progress::-webkit-progress-bar{background:var(--soft)}progress::-webkit-progress-value{background:var(--hot)}progress::-moz-progress-bar{background:var(--hot)}
+#menu{position:fixed;inset:0;background:#0b1c4a99;display:grid;place-items:center;padding:16px;overflow:auto}#menu>div{background:#fff;border-radius:20px;padding:20px;width:min(100%,520px)}
+</style></head><body>
+<div id="app"><main id="lot"><div id="labs" aria-hidden="true"></div>
+<div id="bar"><input id="name" class="f" aria-label="Name of this idea" value="Sample idea"><button id="mbtn">Menu</button></div>
+<div id="hint" role="status">Setting up the lot</div>
+<div id="tools"><button id="undo">Undo</button><button id="cen">Center</button><button id="lab" aria-pressed="true">Labels</button><button id="plan" aria-pressed="false">Blueprint</button></div></main>
+<aside id="side"><h1>Idea architect</h1><p>Build an idea the way you'd build a house.</p></aside></div>
+<div id="menu" hidden><div role="dialog" aria-modal="true" aria-labelledby="mh"><div class="r n"><h2 id="mh" class="f">Menu</h2><button id="mx">Close</button></div>
+<label for="pick">Your ideas</label><div class="r n"><select id="pick"></select><button id="newi" style="flex:none">New idea</button></div>
+<label for="paste">Bring in thoughts</label><textarea id="paste" rows="4" placeholder="Paste your copied board from the zoom, or any list with one thought per line"></textarea>
+<div class="r" style="margin-top:8px"><button id="imp">Add to my tray</button></div>
+<label>This build</label><div class="r"><button id="sample">Build it for me</button><button id="clear">Clear the lot</button><button id="copy">Copy my build</button></div>
+<p class="mu" id="saved" style="margin:14px 0 0">Saving in this browser</p></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>{
+const $=i=>document.getElementById(i),el=(n,p={},...k)=>{const e=Object.assign(document.createElement(n),p);e.append(...k.filter(x=>x!=null));return e};
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches,LOT=9;
+// ---- the parts: what each one means, its size and its question
+const PT={
+ slab:{n:'Foundation',c:'#c9b79c',s:[8,6,.4],h:'Lay the foundation',q:'What do you believe that everything else rests on?'},
+ room:{n:'Room',c:'#ff7a5c',s:[2,2,1.2],h:'Lay out the rooms',q:'What are the main parts of this idea?'},
+ post:{n:'Support',c:'#8d9bc4',s:[1,1,1.2],h:'Add supports',q:'What reasons hold those parts up?'},
+ door:{n:'Door',c:'#ffc928',s:[1,1,1.2],h:'Hang the doors',q:'What question lets someone else in?'},
+ pane:{n:'Window',c:'#62cdf2',s:[1,1,1.2],h:'Put in windows',q:'What story or example lets people see inside?'},
+ roof:{n:'Roof',c:'#d6331f',s:[4,3,1.1],h:'Raise the roof',q:'How would you say it in one line?'},
+ who:{n:'Person',c:'#b05fd0',s:[1,1,1.2],h:'Invite people',q:'Who is this for, or who helps build it?'},
+ tree:{n:'Tree',c:'#3fae5a',s:[1,1,1.5],h:'Plant what can wait',q:'What needs time to grow before you use it?'}};
+const PK=Object.keys(PT);
+const RAW=[['Neighbors want to help each other','Sample','slab'],['The tool shelf','Sample','room'],['What tool did you last buy for one job?','Sample','door'],['Most drills get used once a year','Sample','post'],['Sam borrowed a saw and stayed for dinner','Sample','pane'],['One street, one shared toolbox','Sample','roof'],['Sam, who just moved in','Sample','who'],['A repair class','Sample','tree']];
+let uid=0;const nid=()=>Date.now().toString(36)+(uid++).toString(36);
+const mk=(t,w,s)=>({id:nid(),t,w:w||'Yours',s:s||'',p:'',x:0,z:0,r:0,n:''});
+const fresh=()=>{const I={id:'sample',name:'Sample idea',at:0,items:RAW.map(a=>mk(...a))};cur=I;for(const k of[0,1,2]){const it=I.items.find(x=>x.t==RAW[k][0]);auto(it,it.s)}return I};
+let ideas=[],cur=null,sel=null,arm=null,step=0,hist=[],plan=false,labs=true,show=null,L={};
+// ---- structure: each part rests on the highest thing already under it
+const dim=i=>{const[a,b,h]=PT[i.p].s;return i.r%2?[b,a,h]:[a,b,h]};
+const hit=(a,b)=>{const[w,d]=dim(a),[W,D]=dim(b);return a.x<b.x+W&&b.x<a.x+w&&a.z<b.z+D&&b.z<a.z+d};
+function solve(I=cur){const on=I.items.filter(i=>i.p),o=[...on.filter(i=>i.p=='slab'),...on.filter(i=>i.p!='slab')],m={};
+ o.forEach((i,k)=>{let y=0,under=[];for(let j=0;j<k;j++)if(hit(i,o[j])){const t=m[o[j].id].top;if(t>y+.01){y=t;under=[o[j]]}else if(Math.abs(t-y)<.01)under.push(o[j])}m[i.id]={y,top:y+dim(i)[2],under}});m.order=o;return m}
+const riders=i=>{const m=solve(),g=new Set([i.id]);m.order.forEach(k=>{if(m[k.id].under.some(u=>g.has(u.id)))g.add(k.id)});return cur.items.filter(k=>g.has(k.id))};
+const lift=g=>{const s=new Set(g.map(i=>i.id));cur.items=[...cur.items.filter(i=>!s.has(i.id)),...g]};
+const fitIn=(i)=>{const[w,d]=dim(i);i.x=Math.max(-LOT,Math.min(LOT-w,Math.round(i.x)));i.z=Math.max(-LOT,Math.min(LOT-d,Math.round(i.z)))};
+function auto(i,p){i.p=p;const[w,d]=dim(i),oth=cur.items.filter(k=>k.p&&k!=i),sl=oth.filter(k=>k.p=='slab');let best=null;
+ if(p=='slab'){i.x=sl[0]?sl[0].x:-4;i.z=sl[0]?sl[0].z:-3;i.r=sl[0]?sl[0].r:0}
+ else{for(let x=-LOT;x<=LOT-w;x++)for(let z=-LOT;z<=LOT-d;z++){i.x=x;i.z=z;const cx=x+w/2,cz=z+d/2,h=oth.filter(k=>k.p!='slab'&&hit(i,k)),on=sl.some(k=>{const[W,D]=dim(k);return x>=k.x&&z>=k.z&&x+w<=k.x+W&&z+d<=k.z+D}),off=!sl.some(k=>hit(i,k));let s=-Math.hypot(cx,cz)*.1;
+  if(p=='roof')s+=h.reduce((a,k)=>a+(k.p=='roof'||k.p=='tree'||k.p=='who'?-6:k.p=='room'?2:.7),0)+(on?1:0);
+  else if(p=='tree'||p=='who')s+=(off?5:0)-h.length*9+(p=='who'?cz*.12:-cz*.1);
+  else s+=(on?5:0)-h.length*9+(p=='door'||p=='pane'?cz*.25:-cz*.12);
+  if(!best||s>best[0])best=[s,x,z]}i.x=best[1];i.z=best[2]}
+ cur.items=[...cur.items.filter(k=>k!=i),i]}
+// ---- 3D
+let ren;try{ren=new THREE.WebGLRenderer({antialias:true})}catch{}
+if(!ren){$('hint').textContent="This browser can't show the 3D lot. Try Chrome or Safari with graphics turned on."}
+else{
+const sc=new THREE.Scene(),BL=new THREE.Color('#2a5bd7').convertSRGBToLinear();sc.background=BL;sc.fog=new THREE.Fog(BL,34,75);
+const cam=new THREE.PerspectiveCamera(38,1,.1,200);ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.outputEncoding=THREE.sRGBEncoding;$('lot').prepend(ren.domElement);const cv=ren.domElement;
+sc.add(new THREE.HemisphereLight('#ffffff','#8fa6e6',.8));const sun=new THREE.DirectionalLight('#fff3dc',.95);sun.position.set(-9,17,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,far:45});sun.shadow.bias=-.0012;sc.add(sun);
+const flat=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshBasicMaterial({color:BL}));flat.rotation.x=-Math.PI/2;flat.position.y=-.03;sc.add(flat);
+const lawn=new THREE.Mesh(new THREE.PlaneGeometry(LOT*2,LOT*2),new THREE.MeshLambertMaterial({color:new THREE.Color('#5583ee').convertSRGBToLinear()}));lawn.rotation.x=-Math.PI/2;lawn.receiveShadow=true;sc.add(lawn);
+const grid=(s,n,o,y)=>{const g=new THREE.GridHelper(s,n,'#ffffff','#ffffff');g.material.transparent=true;g.material.opacity=o;g.position.y=y;sc.add(g)};grid(LOT*2,LOT*2,.3,.01);grid(126,42,.09,-.02);
+const lin=c=>new THREE.Color(c).convertSRGBToLinear();const EM=new THREE.LineBasicMaterial({color:'#ffffff'});
+const B=(w,h,d,x,y,z,c,o)=>{const g=new THREE.BoxGeometry(w,h,d);g.translate(x,y+h/2,z);return[g,c,o]};
+const cyl=(a,b,h,y,c,n=20)=>{const g=new THREE.CylinderGeometry(a,b,h,n);g.translate(0,y+h/2,0);return[g,c]};
+function gable(w,d,h){const s=new THREE.Shape();s.moveTo(-w/2,0);s.lineTo(w/2,0);s.lineTo(0,h);s.closePath();const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false});g.translate(0,0,-d/2);return g}
+const SHAPE={
+ slab:()=>[B(8,.32,6,0,0,0,'#d9cbb3'),B(7.8,.08,5.8,0,.32,0,'#efe5d3')],
+ room:()=>[B(1.96,.1,1.96,0,0,0,'#fff1e4'),B(1.96,1.1,.12,0,.1,-.92,'#ff7a5c'),B(.12,1.1,1.72,-.92,.1,0,'#ff9076'),B(.12,1.1,1.72,.92,.1,0,'#ff9076'),B(1.96,.4,.12,0,.1,.92,'#ff7a5c'),B(.8,.3,.5,-.3,.1,-.45,'#ffffff'),B(.8,.3,.14,-.3,.4,-.63,'#ffe1d6')],
+ post:()=>[B(.8,.14,.8,0,0,0,'#c3cce6'),[...cyl(.24,.28,.92,.14,'#e8edfa')],B(.8,.14,.8,0,1.06,0,'#c3cce6')],
+ door:()=>[B(.14,1.2,.24,-.42,0,0,'#fff'),B(.14,1.2,.24,.42,0,0,'#fff'),B(.7,.14,.24,0,1.06,0,'#fff'),(()=>{const a=B(.68,1.04,.08,.34,.01,0,'#ffc928');a[0].rotateY(-.6);a[0].translate(-.35,0,0);return a})()],
+ pane:()=>[B(.98,.4,.24,0,0,0,'#fff'),B(.12,.8,.24,-.43,.4,0,'#fff'),B(.12,.8,.24,.43,.4,0,'#fff'),B(.74,.12,.24,0,1.08,0,'#fff'),B(.06,.68,.1,0,.4,0,'#fff'),B(.74,.68,.05,0,.4,0,'#62cdf2',.65),B(1.08,.07,.4,0,.36,.05,'#62cdf2')],
+ roof:()=>[B(4.1,.12,3.1,0,0,0,'#fff'),[gable(4.2,3.2,.98).translate(0,.12,0),'#e8452f'],B(.4,.55,.4,1.1,.5,-.6,'#fff')],
+ who:()=>[[...cyl(.17,.27,.62,.06,'#b05fd0')],[...cyl(.38,.38,.06,0,'#fff',28)],[new THREE.SphereGeometry(.22,20,14).translate(0,.9,0),'#ffd9b8']],
+ tree:()=>[[...cyl(.08,.11,.5,0,'#8b5a34',8)],[new THREE.IcosahedronGeometry(.46,1).translate(0,.88,0),'#3fae5a'],[new THREE.IcosahedronGeometry(.3,1).translate(.2,1.2,.05),'#63cb74']]};
+const view=new Map();
+function make(i){const g=new THREE.Group(),so=new THREE.Group(),wi=new THREE.Group();SHAPE[i.p]().forEach(([geo,c,o])=>{const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:lin(c),roughness:.8,transparent:!!o,opacity:o||1,flatShading:i.p=='tree'}));m.castShadow=!o;m.receiveShadow=true;m.userData={id:i.id,o:o||1};so.add(m);wi.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo,28),EM))});g.add(so,wi);sc.add(g);return{g,so,wi,p:i.p,age:still?1:0,rot:-i.r*Math.PI/2}}
+function drop(v){sc.remove(v.g);v.g.traverse(o=>{o.geometry?.dispose();if(o.isMesh)o.material.dispose()})}
+const ring=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1)),new THREE.LineBasicMaterial({color:'#10204a',depthTest:false,transparent:true}));ring.renderOrder=9;sc.add(ring);
+function sync(){L=solve();const ids=new Set();cur.items.forEach(i=>{if(!i.p)return;ids.add(i.id);let v=view.get(i.id);if(!v||v.p!=i.p){if(v)drop(v);v=make(i);const[w,d]=dim(i);v.g.position.set(i.x+w/2,L[i.id].y+(still?0:1.6),i.z+d/2);view.set(i.id,v)}});for(const[k,v]of view)if(!ids.has(k)){drop(v);view.delete(k)}}
+// camera
+const T0={th:.62,ph:.98,r:25,x:0,y:.6,z:0},C={...T0},G={...T0};let user=null;
+const reset=()=>{const a=cur.items.filter(i=>i.p);let x0=-4,x1=4,z0=-3,z1=3;a.forEach((i,k)=>{const[w,d]=dim(i);if(!k){x0=i.x;x1=i.x+w;z0=i.z;z1=i.z+d}x0=Math.min(x0,i.x);x1=Math.max(x1,i.x+w);z0=Math.min(z0,i.z);z1=Math.max(z1,i.z+d)});Object.assign(G,T0,{x:(x0+x1)/2,z:(z0+z1)/2,r:Math.max(12,Math.min(36,Math.hypot(x1-x0,z1-z0)*1.75/Math.min(1,cam.aspect*.95)))});if(plan){user={ph:T0.ph,th:T0.th};G.ph=.06;G.th=0}};
+function size(){const b=$('lot').getBoundingClientRect();if(!b.width||!b.height)return;ren.setPixelRatio(Math.min(2,devicePixelRatio||1));ren.setSize(b.width,b.height,false);cam.aspect=b.width/b.height;cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe($('lot'));
+const ease=t=>{t=Math.max(0,Math.min(1,t));return 1+2.2*(t-1)**3+1.2*(t-1)**2};
+const LD=new Map(),V3=new THREE.Vector3();let last=0;
+function labels(){const b=cv.getBoundingClientRect(),W=b.width,H=b.height,seen=new Set(),used=[];const list=(L.order||[]).filter(i=>{const v=view.get(i.id);return v&&v.g.visible&&(labs||i.id==sel)}).map(i=>{const v=view.get(i.id);V3.copy(v.g.position);V3.y+=dim(i)[2]+.15;if(i.p=='slab'){V3.z+=dim(i)[1]/2;V3.y-=.3}const d=V3.distanceTo(cam.position);V3.project(cam);return{i,x:(V3.x+1)*W/2,y:(1-V3.y)*H/2,d:i.id==sel||(show&&show.now==i.id)?-1:d}}).sort((a,b)=>a.d-b.d);
+ for(const o of list){const x=Math.max(6,Math.min(W-142,o.x-68)),y=o.y-46;if(y<64||y>H-70)continue;if(used.some(u=>Math.abs(u[0]-x)<140&&Math.abs(u[1]-y)<46))continue;used.push([x,y]);let e=LD.get(o.i.id);if(!e){e=el('div',{},el('span'));$('labs').append(e);LD.set(o.i.id,e)}if(e.textContent!=o.i.t)e.firstChild.textContent=o.i.t;e.style.setProperty('--c',PT[o.i.p].c);e.className=o.i.id==sel?'on':'';e.style.transform=`translate(${x}px,${y}px)`;e.hidden=false;seen.add(o.i.id)}
+ for(const[k,e]of LD)if(!seen.has(k)){if(view.has(k))e.hidden=true;else{e.remove();LD.delete(k)}}}
+function tick(ms){const dt=Math.min(.05,(ms-last)/1000);last=ms;const k=still?1:1-Math.exp(-dt*9);
+ if(show&&!still&&!show.hold)G.th+=dt*.12;for(const q in C)C[q]+=(G[q]-C[q])*k;
+ cam.position.set(C.x+C.r*Math.sin(C.ph)*Math.sin(C.th),C.y+C.r*Math.cos(C.ph),C.z+C.r*Math.sin(C.ph)*Math.cos(C.th));cam.lookAt(C.x,C.y,C.z);
+ if(show)show.tick(dt);
+ for(const i of cur.items){if(!i.p)continue;const v=view.get(i.id);if(!v)continue;const s=L[i.id],[w,d]=dim(i),idx=show?show.ids.indexOf(i.id):-1;v.g.visible=!show||idx<=show.k;if(!v.g.visible){v.age=0;continue}
+  v.age=Math.min(1,v.age+dt*(show?.8:1.9));if(still)v.age=1;const a=v.age,p=v.g.position;p.x+=(i.x+w/2-p.x)*k;p.z+=(i.z+d/2-p.z)*k;p.y+=(s.y-p.y)*k;v.rot+=(-i.r*Math.PI/2-v.rot)*k;v.g.rotation.y=v.rot;
+  v.wi.visible=plan||a<1;v.wi.scale.y=Math.max(.01,Math.min(1,a*2));v.so.visible=a>.45||plan;v.so.scale.y=plan?1:Math.max(.01,ease((a-.45)/.55));v.so.children.forEach(m=>{const o=plan?.1:m.userData.o;if(m.material.opacity!=o){m.material.opacity=o;m.material.transparent=o<1;m.material.depthWrite=o==1;m.castShadow=!plan&&m.userData.o==1;m.material.needsUpdate=true}})}
+ const si=sel&&cur.items.find(i=>i.id==sel&&i.p);ring.visible=!!si&&!show;if(si){const[w,d,h]=dim(si),p=view.get(sel).g.position;ring.position.set(p.x,p.y+h/2,p.z);ring.scale.set(w+.12,h+.12,d+.12);ring.material.color.set(plan?'#ffc928':'#10204a')}
+ ren.render(sc,cam);labels();requestAnimationFrame(tick)}
+// ---- touch and mouse
+const rc=new THREE.Raycaster(),ptr=new Map(),pl=new THREE.Plane(new THREE.Vector3(0,1,0),0);let dn=null,gap=0,mid=null;
+const ray=e=>{const b=cv.getBoundingClientRect();rc.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:1-(e.clientY-b.top)/b.height*2},cam)};
+const pickAt=e=>{ray(e);const h=rc.intersectObjects([...view.values()].filter(v=>v.g.visible).map(v=>v.so),true)[0];return h?h.object.userData.id:null};
+const ground=(e,y)=>{ray(e);pl.constant=-y;return rc.ray.intersectPlane(pl,new THREE.Vector3())};
+const two=()=>{const[a,b]=[...ptr.values()];return[Math.hypot(a.x-b.x,a.y-b.y),(a.x+b.x)/2,(a.y+b.y)/2]};
+const pan=(dx,dy)=>{const s=G.r*.0016;G.x=Math.max(-9,Math.min(9,G.x-(dx*Math.cos(C.th)+dy*Math.sin(C.th))*s));G.z=Math.max(-9,Math.min(9,G.z+(dx*Math.sin(C.th)-dy*Math.cos(C.th))*s))},zoom=f=>G.r=Math.max(7,Math.min(44,G.r*f));
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptr.size==2){[gap,...mid]=two();if(dn)dn.moved=true;return}if(ptr.size>2)return;const id=show?null:pickAt(e);dn={x:e.clientX,y:e.clientY,id,moved:false,pan:e.button==2||e.shiftKey};if(id&&id==sel&&!arm){const i=cur.items.find(k=>k.id==id),y=L[id].y,p=ground(e,y);if(p)dn.grab={i,y,ox:p.x-i.x,oz:p.z-i.z}}};
+cv.onpointermove=e=>{const p=ptr.get(e.pointerId);if(!p){return}const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+ if(ptr.size==2){const[d,x,y]=two();if(gap&&d)zoom(gap/d);pan(x-mid[0],y-mid[1]);gap=d;mid=[x,y];return}
+ if(!dn||ptr.size>1)return;if(!dn.moved&&Math.hypot(e.clientX-dn.x,e.clientY-dn.y)<7)return;
+ if(!dn.moved){dn.moved=true;if(dn.grab){mark();dn.grab.g=riders(dn.grab.i);lift(dn.grab.g)}}
+ if(dn.grab){const q=ground(e,dn.grab.y),i=dn.grab.i;if(!q)return;const ax=i.x,az=i.z;i.x=q.x-dn.grab.ox;i.z=q.z-dn.grab.oz;fitIn(i);const mx=i.x-ax,mz=i.z-az;if(mx||mz){dn.grab.g.forEach(k=>{if(k!=i){k.x+=mx;k.z+=mz}});L=solve()}}
+ else if(dn.pan)pan(dx,dy);else{G.th-=dx*.007;G.ph=Math.max(.05,Math.min(1.42,G.ph-dy*.006))}};
+cv.onpointerup=e=>{ptr.delete(e.pointerId);const d=dn;if(ptr.size)return;dn=null;if(!d)return;if(d.moved){if(d.grab){save();side()}return}if(show)return;
+ if(arm){const i=cur.items.find(k=>k.id==arm);let y=0;if(d.id)y=L[d.id].top;const q=ground(e,y);if(i&&q){mark();i.p=PK[step];const[w,dd]=dim(i);i.x=q.x-w/2;i.z=q.z-dd/2;fitIn(i);lift([i]);arm=null;placed(i)}return}
+ sel=d.id==sel?null:d.id;side()};
+cv.onpointercancel=e=>{ptr.delete(e.pointerId);if(dn?.grab&&dn.moved)save();dn=null};cv.oncontextmenu=e=>e.preventDefault();
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))},{passive:false});
+// ---- saving
+let db=null,ready=false,busy=false,again=false,tm=0;
+const okI=I=>I&&typeof I.id=='string'&&typeof I.name=='string'&&Array.isArray(I.items)&&I.items.every(i=>i&&typeof i.id=='string'&&typeof i.t=='string'&&(i.p==''||PT[i.p]));
+const clean=I=>({id:I.id,name:I.name,at:+I.at||0,items:I.items.map(i=>({id:i.id,t:i.t,w:String(i.w||''),s:PT[i.s]?i.s:'',p:i.p,x:+i.x||0,z:+i.z||0,r:+i.r||0,n:String(i.n||'')}))});
+const local=()=>{try{localStorage.setItem('idea-architect',JSON.stringify({ideas,cur:cur.id}))}catch{}};
+async function push(){if(!db||!ready)return;if(busy){again=true;return}busy=true;const I=clean(cur);try{await db.doc('ideas/'+I.id).set(I);$('saved').textContent='Saved to your account. It opens on your other devices too.'}catch{$('saved').textContent="Saved in this browser. It couldn't reach your account just now."}busy=false;if(again){again=false;push()}}
+const save=()=>{cur.at=Date.now();local();clearTimeout(tm);tm=setTimeout(push,900)};
+const mark=()=>{hist.push(JSON.stringify(cur));if(hist.length>60)hist.shift()};
+const go=I=>{cur=I;const k=ideas.findIndex(x=>x.id==I.id);k<0?ideas.push(I):ideas[k]=I;sel=arm=null;$('name').value=I.name;sync();side()};
+const placed=i=>{sync();sel=i.id;save();side()};
+// ---- words
+const names=a=>a.map(k=>'“'+k.t+'”').join(' and ');
+function check(){const on=cur.items.filter(i=>i.p),c=p=>on.filter(i=>i.p==p).length,o=[];if(!on.length)return['The lot is empty. Start with one belief.'];
+ if(!c('slab'))o.push('Nothing to stand on yet. What belief is under all this?');
+ const air=on.filter(i=>['room','post','door','pane','roof'].includes(i.p)&&!L[i.id].under.length);if(air.length&&c('slab'))o.push(`${names(air.slice(0,1))} isn't resting on anything.`);
+ if(!c('room'))o.push('No rooms yet. What are the main parts?');if(!c('door'))o.push('There is no way in. Add a question.');if(!c('pane'))o.push('Nobody can see inside. Add a story or example.');if(!c('roof'))o.push('No roof yet. Can you say it in one line?');
+ if(c('roof')>2)o.push(`${c('roof')} roofs. Which one line is the real one?`);
+ const nn=on.filter(i=>!i.n).length;if(!o.length)o.push(nn?`It stands. ${nn} ${nn==1?'part has':'parts have'} no note on why it goes there.`:'It stands, and every part has a reason.');return o}
+const text=()=>{L=solve();const o=[`My build: ${cur.name}`];PK.forEach(p=>{const a=L.order.filter(i=>i.p==p);if(a.length)o.push('',PT[p].n+(a.length>1?'s':''),...a.map(i=>{const u=L[i.id].under;return`- ${i.t}${u.length?` [rests on: ${u.map(k=>k.t).join('; ')}]`:''}${i.n?` [why: ${i.n}]`:''}`}))});const l=cur.items.filter(i=>!i.p);if(l.length)o.push('','Still loose',...l.map(i=>'- '+i.t));o.push('','Structure check',...check().map(x=>'- '+x));return o.join('\n')};
+const IC={slab:'M2 13L12 8L22 13L12 18ZM2 13V16L12 21L22 16V13',room:'M3 8L12 4L21 8V17L12 21L3 17ZM3 8L12 12L21 8M12 12V21',post:'M6 3H18V6H6ZM9 6H15V18H9ZM6 18H18V21H6Z',door:'M5 21V3H17V21ZM2 21H22M13.500 12V13',pane:'M4 4H20V20H4ZM12 4V20M4 12H20',roof:'M2 14L12 5L22 14ZM5 14H19V19H5Z',who:'M12 3A4 4 0 1 1 12 11A4 4 0 1 1 12 3ZM4 21Q4 13 12 13T20 21Z',tree:'M12 21V14M12 3Q19 4 18 10Q17 15 12 15T6 10Q5 4 12 3Z'};
+const ico=p=>{const N='http://www.w3.org/2000/svg',v=document.createElementNS(N,'svg'),q=document.createElementNS(N,'path');v.setAttribute('viewBox','0 0 24 24');v.setAttribute('class','ic');v.setAttribute('aria-hidden','true');q.setAttribute('d',IC[p]);v.append(q);return v};
+const btn=(t,f,c)=>el('button',{textContent:t,onclick:f,className:c||''});const col=(e,p)=>{e.style.setProperty('--c',PT[p].c);return e};
+const hint=t=>{$('hint').textContent=t;$('hint').hidden=!t};
+function side(){const S=$('side'),y=S.scrollTop,same=S.dataset.m;S.textContent='';$('undo').disabled=!hist.length;$('bar').hidden=$('tools').hidden=!!show;const i=sel&&cur.items.find(k=>k.id==sel&&k.p);S.dataset.m=show?'s':i?i.id:'g'+step;
+ if(show){player(S);return}if(i){inspect(S,i);hint('Drag to move it')}else{guide(S);hint(arm?'Tap the lot to set it down':'Tap a part to pick it up')}if(same==S.dataset.m)S.scrollTop=y;else S.scrollTop=0}
+function guide(S){const p=PK[step],P=PT[p],on=cur.items.filter(k=>k.p),st=el('div',{className:'steps'});PK.forEach((k,j)=>{const b=col(btn('',()=>{step=j;arm=null;side()}),k);b.append(ico(k));b.setAttribute('aria-label',PT[k].n);if(j==step)b.setAttribute('aria-current','step');st.append(b)});
+ const n=on.filter(k=>k.p==p).length,loose=cur.items.filter(k=>!k.p).sort((a,b)=>(b.s==p)-(a.s==p));
+ S.append(st,el('h1',{textContent:P.h}),el('p',{textContent:P.q+(n?` ${n} placed.`:'')}));
+ const t=el('div',{className:'tray'});loose.forEach(k=>{const b=col(btn('',()=>{arm=arm==k.id?null:k.id;side()},k.s==p?'fit':''),p);b.append(el('span',{textContent:k.t}),el('small',{textContent:k.w}));b.setAttribute('aria-pressed',arm==k.id);t.append(b)});
+ if(loose.length)S.append(t);else S.append(el('p',{className:'mu',textContent:'Your tray is empty. Every thought is on the lot.'}));
+ if(arm){const k=cur.items.find(q=>q.id==arm);S.append(el('div',{className:'r'},btn('Place it for me',()=>{mark();auto(k,p);arm=null;placed(k)},'go'),btn('Put it back',()=>{arm=null;side()}),btn('Throw it out',()=>{mark();cur.items=cur.items.filter(q=>q!=k);arm=null;save();side()})))}
+ else{const inp=el('input',{id:'new',placeholder:'Add a new thought',value:draft,autocomplete:'off',oninput:e=>draft=e.target.value});inp.setAttribute('aria-label','Add a new thought');
+  const f=el('form',{className:'r n',onsubmit:e=>{e.preventDefault();const v=draft.trim();if(!v)return;mark();const k=mk(v,'Yours',p);cur.items.unshift(k);draft='';arm=k.id;save();side()}},inp,el('button',{textContent:'Add'}));
+  S.append(f,el('div',{className:'r',style:'margin-top:10px'},btn('Watch it build',play,'go f'),step?btn('Back',()=>{step--;side()}):null,step<PK.length-1?btn('Next step',()=>{step++;side()}):null))}
+ S.append(el('div',{className:'chk'},el('b',{textContent:'Structure check: '}),check()[0]))}
+let draft='';
+function inspect(S,i){const u=L[i.id].under,pr=el('div',{className:'parts'});let m=false;const once=()=>{if(!m){mark();m=true;$('undo').disabled=false}};
+ PK.forEach(k=>{const b=col(btn('',()=>{if(i.p==k)return;mark();i.p=k;fitIn(i);sync();save();side()}),k);b.append(ico(k),PT[k].n);b.setAttribute('aria-pressed',i.p==k);pr.append(b)});
+ const t=el('textarea',{id:'txt',rows:2,value:i.t,oninput:e=>{once();i.t=e.target.value;save()}}),n=el('textarea',{id:'why',rows:2,value:i.n,placeholder:'Your reason, in your words',oninput:e=>{once();i.n=e.target.value;save()}});
+ S.append(el('div',{className:'r n'},el('h1',{className:'f',textContent:PT[i.p].n}),btn('Done',()=>{sel=null;side()},'go')),el('p',{className:'mu',textContent:u.length?'Rests on '+names(u):i.p=='slab'||i.p=='tree'||i.p=='who'?'Sits on open ground':'Not resting on anything yet'}),
+ el('label',{htmlFor:'txt',textContent:'The thought'}),t,el('label',{htmlFor:'why',textContent:'Why does it go here?'}),n,el('label',{textContent:'Change what it is'}),pr,
+ el('div',{className:'r'},btn('Turn it',()=>{mark();i.r=(i.r+1)%4;fitIn(i);L=solve();save();side()}),btn('Back to the tray',()=>{mark();i.s=i.p;i.p='';sel=null;sync();save();side()})))}
+// ---- watch it build
+function play(){const o=[...solve().order].sort((a,b)=>(a.p=='who'||a.p=='tree')-(b.p=='who'||b.p=='tree')||L[a.id].y-L[b.id].y||PK.indexOf(a.p)-PK.indexOf(b.p));if(!o.length){hint('Place a part first');return}sel=arm=null;reset();
+ show={ids:o.map(i=>i.id),k:0,t:0,hold:false,get now(){return this.ids[this.k]},tick(dt){if(this.hold||this.k>=this.ids.length-1)return;this.t+=dt;const i=cur.items.find(q=>q.id==this.now);if(this.t>2.2+(i.t.length+i.n.length)*.03)this.to(1)},to(d){this.k=Math.max(0,Math.min(this.ids.length-1,this.k+d));this.t=0;side()}};view.forEach(v=>v.age=0);side()}
+function player(S){const i=cur.items.find(q=>q.id==show.now),n=show.ids.length,end=show.k==n-1,u=L[i.id].under;hint(`Building ${show.k+1} of ${n}`);
+ S.append(el('progress',{max:n,value:show.k+1}),el('div',{className:'mu',textContent:PT[i.p].n+(u.length?', resting on '+names(u):'')}),el('p',{className:'big',textContent:i.t}));if(i.n)S.append(el('p',{textContent:i.n}));if(end)S.append(el('p',{className:'mu',textContent:check()[0]}));
+ S.append(el('div',{className:'r'},btn('Back',()=>{show.hold=true;show.to(-1)}),end?btn('Watch again',play):btn(show.hold?'Keep building':'Pause',()=>{show.hold=!show.hold;side()}),end?null:btn('Next',()=>show.to(1)),btn(end?'Back to building':'Stop',()=>{show=null;view.forEach(v=>v.age=1);reset();side()},end?'go':'')))}
+// ---- menu and tools
+$('undo').onclick=()=>{if(!hist.length)return;const I=JSON.parse(hist.pop());go(I);save()};
+$('lab').onclick=e=>{labs=!labs;e.currentTarget.setAttribute('aria-pressed',labs)};
+$('cen').onclick=reset;
+$('plan').onclick=e=>{plan=!plan;e.currentTarget.setAttribute('aria-pressed',plan);lawn.material.color.copy(new THREE.Color(plan?'#2a5bd7':'#5583ee').convertSRGBToLinear());if(plan)user={ph:G.ph,th:G.th};G.ph=plan?.06:user.ph;G.th=plan?0:user.th};
+$('name').oninput=e=>{cur.name=e.target.value;save()};
+const menu=o=>{$('menu').hidden=!o;if(o){$('pick').replaceChildren(...ideas.map(I=>el('option',{value:I.id,textContent:I.name||'Untitled idea',selected:I==cur})));$('mx').focus()}else $('mbtn').focus()};
+$('mbtn').onclick=()=>menu(1);$('mx').onclick=()=>menu(0);$('menu').onclick=e=>{if(e.target==$('menu'))menu(0)};addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('menu').hidden)menu(0)});
+$('pick').onchange=e=>{push();hist=[];go(ideas.find(I=>I.id==e.target.value));reset();local();menu(0)};
+$('newi').onclick=()=>{hist=[];step=0;go({id:nid(),name:'New idea',at:0,items:[]});save();menu(0);$('name').focus();$('name').select()};
+$('imp').onclick=()=>{const PL={'the why':'slab','what we say':'roof','what we teach':'room','stories and comics':'pane','not sure yet':'tree','loose thoughts':''};let s='',a=0,b=0;const ls=$('paste').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!ls.length)return;mark();ls.forEach(l=>{const k=l.toLowerCase().replace(/ \(\d+\)$/,'');if(k in PL){s=PL[k];return}if(/^my .*(board|build):/i.test(l))return;let t=l.replace(/^[-*•]\s*/,''),w='Yours';const m=t.match(/^(.*) \((Yours|Suggested[^)]*|Built together)\)$/);if(m){t=m[1];w=m[2]}const h=cur.items.find(i=>i.t==t);if(h){if(s&&!h.p){h.s=s;b++}}else{cur.items.push(mk(t,w,s));a++}});$('paste').value='';save();menu(0);side();hint(`${a} new ${a==1?'thought':'thoughts'} added, ${b} sorted to match your board`)};
+$('sample').onclick=()=>{mark();PK.forEach(p=>cur.items.filter(i=>!i.p&&(i.s||'tree')==p).forEach(i=>auto(i,p)));sel=arm=null;sync();save();menu(0);side();reset();hint('My guess at a build. Undo takes it away.')};
+$('clear').onclick=()=>{mark();cur.items.forEach(i=>{if(i.p){i.s=i.p;i.p=''}});sel=null;sync();save();menu(0);side()};
+$('copy').onclick=async()=>{let m='Copied!';try{await navigator.clipboard.writeText(text())}catch{m="Copy didn't work here"}$('copy').textContent=m;setTimeout(()=>$('copy').textContent='Copy my build',1800)};
+// ---- open
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({ideas,cur:cur.id,step,draft,at:Date.now()}));
+function start(d){let s=d&&d.ideas?d:null;if(!s)try{s=JSON.parse(localStorage.getItem('idea-architect'))}catch{}
+ const a=(s?.ideas||[]).filter(okI).map(clean);if(a.length)ideas=a;else ideas=[fresh()];step=s?.step|0;draft=s?.draft||'';size();go(ideas.find(I=>I.id==s?.cur)||ideas[0]);size();reset();Object.assign(C,G);requestAnimationFrame(tick);cloud(new Map(ideas.map(I=>[I.id,I.at])))}
+async function cloud(was){try{db=await window.claude?.use?.('db');if(!db)return;const q=await db.collection('ideas').get();if(q.metadata?.fromCache)return;q.docs.forEach(x=>{const I=x.data();if(!okI(I))return;const c=clean(JSON.parse(JSON.stringify(I))),k=ideas.findIndex(y=>y.id==c.id);if(k<0)ideas.push(c);else if(c.at>(was.get(c.id)||0)&&c.at!=ideas[k].at){const live=ideas[k]==cur;if(live&&!show&&!dn)go(c);else if(!live)ideas[k]=c}});ready=true;$('saved').textContent='Saved to your account. It opens on your other devices too.';local();if(cur.at)push()}catch{}}
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+}</script></body></html>
