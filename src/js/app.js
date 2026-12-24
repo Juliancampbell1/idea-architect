@@ -106,6 +106,7 @@ export function render(top) {
   $('left').inert = !!S.tour;
   if (S.arm) say(S.list ? 'Pick where it goes' : S.arm.p === 'slab' ? 'Tap the lot to set it down' : ['post', 'door', 'pane', 'cap'].includes(S.arm.p) ? 'Tap the room it belongs to' : 'Tap the lot to set it down'); else if (S.watch) say(`Building ${S.watch.k + 1} of ${S.watch.ids.length}`); else if (part) say(locked() ? '' : part.p && !S.list ? 'Drag it to move it' : ''); else say(placed(shown()).length && !S.list ? 'Tap a part to open it' : '');
   const up = parentOf(); $('out').hidden = !up; if (up) { $('out').textContent = `Back to ${up.name || 'Untitled idea'}`; $('out').onclick = () => { const r = up.items.find(i => i.link === I.id); open(up.id); if (r) pick(r.id); }; }
+  $('stat').textContent = savedText();
   lot?.setPlan(S.plan); bits();
   if (id && document.activeElement?.id !== id && !dialogOpen()) { const n = $(id); if (n) { n.focus({ preventScroll: true }); if (at && n.setSelectionRange) try { n.setSelectionRange(...at); } catch { /* not a text box */ } } }
 }
