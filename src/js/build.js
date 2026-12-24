@@ -7,7 +7,7 @@ let n = 0;
 export const newId = () => Date.now().toString(36) + (n++).toString(36) + Math.floor(Math.random() * 1296).toString(36);
 export const blankModel = () => ({ set: false, who: '', change: '', small: '', rooms: [], hands: '' });
 export const newIdea = (name = 'New idea') => ({ id: newId(), v: 2, name, at: 0, items: [], model: blankModel(), ver: 1, verWhy: '', verAt: 0, versions: [], moved: 0, next: '', apart: '', seq: 0, step: 0 });
-export const thought = (t, w = 'Yours', s = '') => ({ id: newId(), t, w, s, p: '', x: 0, z: 0, r: 0, n: '', sure: '', from: '', room: '', when: '', madeUp: false, link: '', slot: '', stale: '', seq: 0, d: 0, aside: false });
+export const thought = (t, w = 'Yours', s = '') => ({ id: newId(), t, w, s, p: '', x: 0, z: 0, r: 0, n: '', sure: '', from: '', room: '', when: '', madeUp: false, link: '', slot: '', had: '', stale: '', seq: 0, d: 0, aside: false });
 
 const clamp = i => { const [w, d] = dim(i); i.x = Math.max(-LOT, Math.min(LOT - w, Math.round(i.x))); i.z = Math.max(-LOT, Math.min(LOT - d, Math.round(i.z))); };
 const toEnd = (idea, i) => { idea.items = [...idea.items.filter(k => k !== i), i]; };
@@ -90,6 +90,7 @@ const done = (idea, i) => { clamp(i); toEnd(idea, i); settle(idea); return i; };
 // ---- moves
 export function placeAt(idea, id, p, x, z, slot) {   // x, z: the middle of the part
   const i = byId(idea, id); if (i.p === 'slab') freeRooms(idea, i);   // pulled out from under its rooms
+  if (i.p === 'room' && p === 'room') { slide(idea, id, x - 1, z - 1); if (slot) i.slot = slot; i.seq = ++idea.seq; return drop(idea, id); }   // its parts come along
   start(idea, i, p);
   const [w, d] = dim(i); i.x = Math.round(x - w / 2); i.z = Math.round(z - d / 2); clamp(i); snap(idea, i);
   if (p === 'room' && slot) i.slot = slot;
@@ -144,7 +145,7 @@ export function slide(idea, id, x, z) {
   const i = byId(idea, id), g = riders(idea, i); const ax = i.x, az = i.z; i.x = x; i.z = z; clamp(i);
   for (const k of g) if (k !== i) { k.x += i.x - ax; k.z += i.z - az; }
 }
-export function drop(idea, id) { const i = byId(idea, id); i.stale = ''; snap(idea, i); clamp(i); toEnd(idea, i); settle(idea); }
+export function drop(idea, id) { const i = byId(idea, id); i.stale = ''; snap(idea, i); clamp(i); toEnd(idea, i); settle(idea); return i; }
 
 const reset = i => { i.s = i.p || i.s; i.p = ''; i.room = ''; i.slot = ''; i.stale = ''; i.x = i.z = 0; };
 function freeRooms(idea, slab) { for (const k of idea.items) if (k.from === slab.id) k.from = ''; }

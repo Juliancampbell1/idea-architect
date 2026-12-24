@@ -36,6 +36,9 @@ export function saveModel(idea, draft, why = '') {
     if (d.edits.includes('who')) for (const i of on) if (i.p === 'who') i.stale = 'You changed who this is for.';
     if (['change', 'small', 'hands'].some(k => d.edits.includes(k))) for (const i of on) if (i.p === 'roof') i.stale = 'You changed the finish line. Does this line still fit?';
   } else if (!idea.model.set) { idea.verAt = Date.now(); }
+  for (const r of d.added) for (const i of placed(idea)) if (i.p === 'room' && i.had === r.id && !d.renamed.includes(r)) {   // a restored room fits again
+    const L = solve(idea); i.slot = r.id; i.stale = ''; for (const k of placed(idea)) if (roomOf(idea, k, L) === i) k.stale = '';
+  }
   idea.model = next;
   grow(idea);
   settle(idea);

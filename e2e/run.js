@@ -14,6 +14,7 @@ if (mode === 'one') {
   }
   await down(); process.exit(bad ? 1 : 0);
 }
+try { await up(); const { device, account } = await import('./kit.js'); await device(account()); if (pageErrors().length) throw new Error(pageErrors().join('; ')); await down(); } catch (e) { console.log('The app doesn’t open: ' + pageErrors().join('; ') + ' ' + e.message.slice(0, 200)); process.exit(1); }
 const todo = all.map(([name], k) => [name, k]).filter(([name]) => name.includes(arg)), total = todo.length; let bad = 0;
 const next = async () => { for (let j; (j = todo.shift());) await new Promise(ok => spawn(process.execPath, [fileURLToPath(import.meta.url), '--one', String(j[1])], { stdio: 'inherit' }).on('exit', c => { if (c) bad++; ok(); })); };
 await Promise.all(Array.from({ length: Math.max(1, Math.min(4, os.cpus().length)) }, next)); console.log(`${total - bad} of ${total} passed`); process.exit(bad ? 1 : 0);

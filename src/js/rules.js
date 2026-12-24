@@ -76,7 +76,7 @@ export const RULES = [
 
   { code: 'fit.stale', part: Object.keys(PARTS), ok: (c, i) => !i.stale, field: 'stale',
     say: i => i.stale, why: `The ${MODEL_NAME} changed after you placed this.`, fix: 'Choose keep, move or return to the tray.' },
-  { code: 'fit.place', part: Object.keys(PARTS).filter(p => p !== 'tree'), ok: (c, i) => !c.idea.model.set || slotIsReal(c.idea, i, c.L), field: 'fit',
+  { code: 'fit.place', part: Object.keys(PARTS).filter(p => p !== 'tree'), ok: (c, i) => !c.idea.model.set || !!i.stale || slotIsReal(c.idea, i, c.L), field: 'fit',
     say: `This has no place in your ${MODEL_NAME} yet.`, why: 'The model is your finish line, so extra parts move it.', fix: 'Add it to the model, or plant it as a tree.' }
 ];
 

@@ -10,7 +10,7 @@ export async function clear() { for (const c of browser.contexts()) await c.clos
 export const pageErrors = () => errors;
 export const account = (docs = {}) => ({ docs: new Map(Object.entries(docs)), pages: new Set(), down: false });
 export async function device(acct, shape = PHONE, { no3d = false } = {}) {
-  const ctx = await browser.newContext(shape), p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !(no3d && /WebGL/.test(m.text())) && !/ERR_FAILED|Failed to load/.test(m.text())) errors.push(m.text()); });
+  const ctx = await browser.newContext(shape), p = await ctx.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !(no3d && /WebGL/.test(m.text())) && !/ERR_FAILED|Failed to load/.test(m.text())) errors.push(m.text()); });
   await ctx.route(/fonts\.g/, r => r.abort());
   const tell = async () => { for (const q of acct.pages) await q.evaluate(d => window.__cloud?.(d), [...acct.docs]).catch(() => {}); };
   if (acct) {
@@ -24,7 +24,7 @@ export async function device(acct, shape = PHONE, { no3d = false } = {}) {
     });
   }
   if (no3d) await ctx.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); }; });
-  p.open = async () => { await p.goto(`http://localhost:${PORT}/src/`); await p.waitForFunction(() => window.__idea); if (acct && !acct.down && !p.__off) { await p.waitForTimeout(80); await p.evaluate(d => window.__cloud(d), [...acct.docs]); } await p.waitForFunction(() => window.__idea.S.opened, null, { timeout: 15000 }); await p.waitForTimeout(300); };
+  p.open = async () => { await p.goto(`http://localhost:${PORT}/src/`); await p.waitForFunction(() => window.__idea, null, { timeout: 15000 }); if (acct && !acct.down && !p.__off) { await p.waitForTimeout(80); await p.evaluate(d => window.__cloud(d), [...acct.docs]); } await p.waitForFunction(() => window.__idea.S.opened, null, { timeout: 15000 }); await p.waitForTimeout(300); };
   p.tell = tell; p.press = async sel => { const l = p.locator(sel).first(); await l.scrollIntoViewIfNeeded(); await (shape.hasTouch ? l.tap() : l.click()); await p.waitForTimeout(40); };
   p.by = (name, scope = '') => p.press(`${scope} button:has-text("${name}")`);
   p.lot = async (x, y, z) => { const q = await p.evaluate(a => window.__idea.lot().project(...a), [x, y, z]); await (shape.hasTouch ? p.touchscreen.tap(q.x, q.y) : p.mouse.click(q.x, q.y)); await p.waitForTimeout(60); };

@@ -13,7 +13,7 @@ function item(i) {
   const b = thought(str(i.t), str(i.w) || 'Yours', part(i.s));
   return { ...b, id: str(i.id) || b.id, p: part(i.p), x: num(i.x), z: num(i.z), r: num(i.r) & 3, n: str(i.n),
     sure: ['yes', 'no'].includes(i.sure) ? i.sure : '', from: str(i.from), room: str(i.room), when: str(i.when), madeUp: i.madeUp === true,
-    link: str(i.link), slot: str(i.slot), stale: str(i.stale), seq: num(i.seq), d: num(i.d), aside: i.aside === true };
+    link: str(i.link), slot: str(i.slot), had: str(i.had), stale: str(i.stale), seq: num(i.seq), d: num(i.d), aside: i.aside === true };
 }
 export function cleanModel(m) {
   return { ...blankModel(), set: m?.set === true, who: str(m?.who), change: str(m?.change), small: str(m?.small), hands: str(m?.hands),

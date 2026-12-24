@@ -38,10 +38,10 @@ export function settle(idea) {
     if (i.slot === '+') continue;
     if (KEYED[i.p]) { if (!claim(i, KEYED[i.p])) i.slot = ''; continue; }
     if (isRoom) {
-      if (i.slot && claim(i, i.slot)) continue;
+      if (i.slot && claim(i, i.slot)) { i.had = i.slot; continue; }
       i.slot = '';
       const m = idea.model.rooms.find(m => same(m.name) === same(i.t) && !taken.has(m.id) && !on.some(k => k !== i && k.slot === m.id));
-      if (m) claim(i, m.id);
+      if (m && claim(i, m.id)) i.had = m.id;
       continue;
     }
     const r = roomOf(idea, i, L);

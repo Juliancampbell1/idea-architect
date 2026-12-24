@@ -101,10 +101,10 @@ export function createLot(host, labelBox, { look, onTap, onGrab, onDrag, onDrop 
     const b = cv.getBoundingClientRect(), W = b.width, H = b.height, LW = W < 500 ? 118 : 136, seen = new Set(), used = [], list = [];
     const push = (id, t, c, cls, pos, up, pri, rank) => { V.copy(pos); V.y += up; const d = V.distanceTo(cam.position); V.project(cam); if (V.z < 1) list.push({ id, t, c, cls, x: (V.x + 1) * W / 2, y: (1 - V.y) * H / 2, d: pri ? -999 : d - (rank || 0) }); };
     for (const i of L.order) { const v = view.get(i.id); if (!v || !v.g.visible || !(S.labels || i.id === S.sel)) continue; const on = i.id === S.sel || S.watch?.now === i.id;
-      if (i.p === 'slab') { V.copy(v.g.position); V.z += dim(i)[1] / 2; push(i.id, i.t, PARTS.slab.c, on ? 'on' : S.striped.has(i.id) ? 'bad' : '', V.clone(), .3, on, 200); } else push(i.id, i.t, PARTS[i.p].c, on ? 'on' : S.striped.has(i.id) ? 'bad' : '', v.g.position, dim(i)[2] + .15, on, i.p === 'roof' ? 300 : i.p === 'room' ? 100 : 0); }
+      if (i.p === 'slab') { V.copy(v.g.position); V.z += dim(i)[1] / 2; push(i.id, i.t, PARTS.slab.c, on ? 'on' : S.striped.has(i.id) ? 'bad' : '', V.clone(), .3, on, 200); } else push(i.id, i.link ? 'House inside: ' + i.t : i.t, PARTS[i.p].c, on ? 'on' : S.striped.has(i.id) ? 'bad' : '', v.g.position, dim(i)[2] + .15, on, i.p === 'roof' ? 300 : i.p === 'room' ? 100 : 0); }
     if (S.labels) for (const [k, v] of ghosts) if (v.o.p === 'room') push('g' + k, v.o.name, '#ffffff', 'faint', v.g.position, 1.3, false, 100);
     for (const o of list.sort((a, b) => a.d - b.d)) {
-      const x = Math.max(6, Math.min(W - LW - 6, o.x - LW / 2)), y = o.y - 46; if (y < 108 || y > H - 112 || o.x < -40 || o.x > W + 40) continue;
+      const x = Math.max(6, Math.min(W - LW - 6, o.x - LW / 2)), y = o.y - 46; if (y < 108 || y > H - 146 || o.x < -40 || o.x > W + 40) continue;
       if (used.some(u => Math.abs(u[0] - x) < LW + 4 && Math.abs(u[1] - y) < 50)) continue; used.push([x, y]);
       let e = LD.get(o.id); if (!e) { e = document.createElement('div'); e.append(document.createElement('span')); labelBox.append(e); LD.set(o.id, e); }
       if (e.textContent !== o.t) e.firstChild.textContent = o.t; e.style.setProperty('--c', o.c); e.className = o.cls; e.style.transform = `translate(${x}px,${y}px)`; e.hidden = false; seen.add(o.id);

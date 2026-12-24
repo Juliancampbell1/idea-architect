@@ -7,7 +7,7 @@ import { beliefsKey } from './rules.js';
 import { el, btn, icon, field, quote } from './ui.js';
 import { S, shown, report, act, type, pick, arm, locked, say, step } from './app.js';
 
-export const partExtra = [];   // later stages add sections here
+export const partLate = [], partExtra = [];   // later stages add sections here
 export function flagBox(i) {
   const f = report().flags.filter(f => f.id === i.id);
   return el('div', { id: 'flags' }, f.length ? el('div', { className: 'flag' }, el('div', {}, el('b', { textContent: 'Under construction' }), ...f.map(k => el('p', {}, k.say + ' ', el('small', { textContent: k.fix }))))) : null);
@@ -36,6 +36,7 @@ export function partPanel(i) {
     const m = btn('It’s made up', () => put('madeUp', !i.madeUp), '', 'made'); m.setAttribute('aria-pressed', i.madeUp); m.disabled = off;
     out.push(...field('When or where did it happen?', 'when', 'input', { value: i.when, disabled: off, placeholder: i.madeUp ? 'Marked as made up' : 'Last June, at the shop', oninput: e => type('when' + id, I => { byId(I, id).when = e.target.value; }) }), el('div', { className: 'r top' }, m));
   }
+  for (const f of partLate) out.push(...f(i, I, off).filter(Boolean));
   if (off) return out;
   const places = build.placesFor(I, i.p, i), now = build.placeOf(I, i);
   const w = el('select', { id: 'where', onchange: e => act(I => build.putAt(I, id, i.p, e.target.value)) }, now ? null : el('option', { value: '', textContent: places.length ? 'Pick a place' : i.p === 'room' ? 'Lay a foundation first' : 'Build a room first', selected: true, disabled: true }), ...places.map(p => el('option', { value: p.key, textContent: p.label, selected: p.key === now })));

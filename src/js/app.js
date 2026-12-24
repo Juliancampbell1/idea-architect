@@ -4,6 +4,7 @@ import { APP_NAME } from './words.js';
 import { byId, placed, solve } from './geometry.js';
 import * as build from './build.js';
 import { upgrade } from './migrate.js';
+import { draftOf } from './model.js';
 import { inspect, stageOf } from './rules.js';
 import { outline } from './outline.js';
 import { createLot } from './lot3d.js';
@@ -14,27 +15,30 @@ import { partPanel, flagBox } from './part.js';
 import { listView } from './list.js';
 import { buildText } from './text.js';
 
-export const S = { sel: null, arm: null, tab: 'dump', left: 'dump', right: 'inspect', tall: false, plan: false, labels: true, list: false, watch: null, past: null, draft: null, hist: [], text: {}, opened: false, sandbox: null };
+export const S = { sel: null, arm: null, tab: 'dump', left: 'dump', right: 'inspect', tall: false, plan: false, labels: true, list: false, watch: null, past: null, draft: null, why: '', duck: null, hist: [], text: {}, opened: false, sandbox: null };
 let lot = null, no3d = false, typing = null; const wide = matchMedia('(min-width:1000px)');
 export const store = createStore({ onChange: arrived, onStatus: said, onConflict: () => { if (S.opened) askConflict(); } });
 
 export const idea = () => S.sandbox || store.get(store.cur);
 export const shown = () => S.past ? { ...idea(), ...S.past, ver: S.past.n, versions: [] } : idea();
 export const locked = () => !!S.past || !!idea().moved;
+export const parentOf = () => S.sandbox ? null : store.list().find(I => I.items.some(i => i.link === store.cur));
 export const isWide = () => wide.matches;
 let memo = null; export const report = () => memo ||= inspect(shown());
 const stale = () => { memo = null; };
 
 // ---- changing things: every action goes through here, so every action can be undone
-const mark = made => { S.hist.push({ id: idea().id, was: JSON.stringify(idea()), made: made || [] }); if (S.hist.length > 80) S.hist.shift(); };
+const mark = made => { S.hist.push({ id: idea().id, was: JSON.stringify(idea()), made: made || [], draft: JSON.stringify([S.draft, S.why, S.duck]) }); if (S.hist.length > 80) S.hist.shift(); };
 const keep = () => { if (!S.sandbox) store.save(idea()); };
 export function act(fn, { made } = {}) { typing = null; mark(made); const r = fn(idea()); stale(); keep(); render(); return r; }
 // Typing is one undo step per field visit.
 export function type(key, fn) { if (typing !== key) { mark(); typing = key; } fn(idea()); stale(); keep(); bits(); }
+// Changes to a model you haven't saved yet. They undo like everything else.
+export function sketchModel(key, fn) { if (!key || typing !== key) mark(); typing = key; S.draft ||= draftOf(idea().model); fn(S.draft); remember(); if (key) bits(); else render(); }
 export function undo() {
   const h = S.hist.pop(); if (!h) return; typing = null; const I = upgrade(JSON.parse(h.was));
   if (S.sandbox) S.sandbox = I; else { I.rev = undefined; store.save(I); for (const id of h.made) { const m = store.get(id); if (m) { m.gone = true; store.save(m); } } store.cur = I.id; }
-  S.past = null; S.arm = null; S.draft = null; if (S.sel && !byId(I, S.sel)) S.sel = null; stale(); render(); say('Undone');
+  S.past = null; S.arm = null; [S.draft, S.why, S.duck] = h.draft ? JSON.parse(h.draft) : [null, '', null]; remember(); if (S.sel && !byId(I, S.sel)) S.sel = null; stale(); render(); say('Undone');
 }
 
 // ---- moving around
@@ -43,15 +47,17 @@ export function go(tab, keepSel) { typing = null; S.tab = tab; if (tabsLeft.incl
 export function pick(id) { typing = null; S.sel = id; S.arm = null; if (id) lot?.focus(id); render(true); }
 export function arm(id, p, slot) { S.arm = id ? { id, p, slot } : null; S.sel = null; if (id) { S.tab = S.left = 'build'; idea().step = KINDS.indexOf(p); } render(); }
 export function step(p) { idea().step = KINDS.indexOf(p); S.arm = null; go('build'); }
-export function open(id) { store.cur = id; Object.assign(S, { sel: null, arm: null, past: null, draft: null, watch: null }); typing = null; stale(); render(true); lot?.center(); }
+export function open(id) { store.cur = id; Object.assign(S, { sel: null, arm: null, past: null, draft: null, why: '', duck: null, watch: null }); recall(); typing = null; stale(); render(true); lot?.center(); }
 export function openNew(name, extra) { const I = Object.assign(build.newIdea(name), extra); S.hist.push({ id: store.cur, was: JSON.stringify(idea()), made: [I.id] }); store.save(I); open(I.id); go('dump'); return I; }
 export const center = () => lot?.center();
-const remember = () => { if (!S.sandbox) store.setUi({ tab: S.tab, left: S.left, right: S.right, list: S.list, labels: S.labels }); };
+export const remember = () => { if (S.sandbox) return; const d = { ...store.getUi().drafts }; if (S.draft) d[idea().id] = [S.draft, S.why, S.duck]; else delete d[idea().id]; store.setUi({ tab: S.tab, left: S.left, right: S.right, list: S.list, labels: S.labels, drafts: d, text: S.text }); };
+const recall = () => { const d = store.getUi().drafts?.[store.cur]; if (d) [S.draft, S.why, S.duck] = d; };   // an unsaved model is still there next time
 
 // ---- placing
 export function land(p, fn) { const a = S.arm; act(I => { fn(I, a); S.arm = null; S.sel = a.id; }); const n = report().flags.filter(f => f.id === a.id).length; say(n ? 'Placed. It’s striped until it’s finished.' : 'Placed'); }
 function tap({ x, z, slot, id }) {
   if (S.arm) return land(S.arm.p, (I, a) => { const s = a.p === 'room' ? a.slot || (slot && !slot.includes(':') ? slot : '') : ''; build.placeAt(I, a.id, a.p, x, z, s); });
+  const i = id && byId(shown(), id); if (id && id === S.sel && i.link && store.get(i.link)) return open(i.link);   // tap a room again to go inside
   pick(id && id !== S.sel ? id : null);
 }
 let grabbed = false;
@@ -59,7 +65,7 @@ const hands = {
   onTap: tap, onGrab: () => { typing = null; mark(); grabbed = true; },
   onDrag: (id, x, z) => build.slide(idea(), id, x, z),
   onDrop: id => { if (!grabbed) return; grabbed = false; build.drop(idea(), id); stale(); keep(); render(); },
-  look: () => { const I = shown(), r = report(); return { idea: I, striped: r.striped, outline: S.draft && !S.past ? outline({ ...I, model: { ...S.draft, set: true, rooms: S.draft.rooms.filter(m => m.name.trim()) } }) : outline(I), sel: S.sel, arm: S.arm, plan: S.plan, labels: S.labels, watch: S.watch, locked: locked() }; }
+  look: () => { const I = shown(), r = report(); return { idea: I, striped: r.striped, outline: S.draft && !S.past && (isWide() ? S.right : S.tab) === 'model' ? outline({ ...I, model: { ...S.draft, set: true, rooms: S.draft.rooms.filter(m => m.name.trim()) } }) : outline(I), sel: S.sel, arm: S.arm, plan: S.plan, labels: S.labels, watch: S.watch, locked: locked() }; }
 };
 
 // ---- watch it build
@@ -96,6 +102,7 @@ export function render(top) {
   $('lab').setAttribute('aria-pressed', S.labels); $('plan').setAttribute('aria-pressed', S.plan); $('big').setAttribute('aria-pressed', !!S.big); $('tools').hidden = !!S.watch; for (const t of ['cen', 'lab', 'plan']) $(t).hidden = S.list;
   $('list').hidden = !S.list; const key = [S.tab, S.left, S.right, S.sel, !!S.watch, I.id].join(); if (top || key !== lastKey) { $('rpanel').scrollTop = 0; if (!w || lastKey.split(',')[1] !== S.left) $('lpanel').scrollTop = 0; } lastKey = key;
   if (S.arm) say(S.list ? 'Pick where it goes' : S.arm.p === 'slab' ? 'Tap the lot to set it down' : ['post', 'door', 'pane', 'cap'].includes(S.arm.p) ? 'Tap the room it belongs to' : 'Tap the lot to set it down'); else if (S.watch) say(`Building ${S.watch.k + 1} of ${S.watch.ids.length}`); else if (part) say(locked() ? '' : part.p && !S.list ? 'Drag it to move it' : ''); else say(placed(shown()).length ? 'Tap a part to open it' : '');
+  const up = parentOf(); $('out').hidden = !up; if (up) { $('out').textContent = `Back to ${up.name || 'Untitled idea'}`; $('out').onclick = () => { const r = up.items.find(i => i.link === I.id); open(up.id); if (r) pick(r.id); }; }
   lot?.setPlan(S.plan); bits();
   if (id && document.activeElement?.id !== id && !dialogOpen()) { const n = $(id); if (n) { n.focus({ preventScroll: true }); if (at && n.setSelectionRange) try { n.setSelectionRange(...at); } catch { /* not a text box */ } } }
 }
@@ -107,7 +114,7 @@ function lose3d() { no3d = true; S.list = true; lot = null; render(); }
 let saved = 'device'; const SAID = { account: 'Saved to your account', device: 'Saved on this device only', none: 'Couldn’t save. Copy your build from the menu.' };
 export const savedText = () => S.sandbox ? 'Sample, not saved' : SAID[saved];
 function said(s) { saved = s; const t = $('stat'); if (t) t.textContent = savedText(); }
-function arrived(id) { if (id !== store.cur || !S.opened) return; const p = document.activeElement; if (p?.closest?.('.panel')) p.blur(); S.hist = S.hist.filter(h => h.id !== id); S.draft = null; stale(); if (!S.sandbox) { render(); say('Updated from your other device'); } }
+function arrived(id) { if (id !== store.cur || !S.opened) return; const p = document.activeElement; if (p?.closest?.('.panel')) p.blur(); S.hist = S.hist.filter(h => h.id !== id); stale(); if (!S.sandbox) { render(); say('Updated from your other device'); } }
 function askConflict() {
   const c = store.conflicts[0]; if (!c || S.sandbox) return; const m = store.get(c.id), box = (t, I, theirs) => el('div', { className: 'card' }, el('h3', { textContent: t }), el('p', { textContent: `Last changed ${new Date(I.at).toLocaleString()}. ${placed(I).length} of ${I.items.length} thoughts on the lot, version ${I.ver}.` }), el('div', { className: 'r top' }, btn('Use this one', () => { const o = store.resolve(c.id, theirs); closeDialog(); open(c.id); say(`The other is saved as “${o.name}”`); askConflict(); }, 'go')));
   dialog(`“${m.name}” changed in two places`, [el('p', { textContent: 'Pick the one to keep working on. The other is kept too, as its own idea in your list.' }), box('On this device', m, false), box('On your other device', c.theirs, true)], { closable: false });
@@ -128,7 +135,7 @@ export function addThoughts(v) { const r = act(I => build.addLines(I, v)); say(`
 // ---- start
 export const onOpen = [];
 function start(hot) {
-  store.load(hot); const u = store.getUi(); Object.assign(S, { tab: u.tab || 'dump', left: u.left || 'dump', right: u.right || 'inspect', list: !!u.list, labels: u.labels !== false });
+  store.load(hot); const u = store.getUi(); Object.assign(S, { tab: u.tab || 'dump', left: u.left || 'dump', right: u.right || 'inspect', list: !!u.list, labels: u.labels !== false, text: u.text || {} });
   if (!screens[S.tab]) S.tab = 'dump'; if (!screens[S.right]) S.right = 'inspect';
   $('undo').onclick = undo; $('cen').onclick = () => lot?.center(); $('mbtn').onclick = menu; $('pill').onclick = () => go('inspect');
   $('lab').onclick = () => { S.labels = !S.labels; remember(); render(); }; $('plan').onclick = () => { S.plan = !S.plan; render(); }; $('big').onclick = () => { S.big = !S.big; render(); requestAnimationFrame(() => { lot?.size(); lot?.center(); }); };
@@ -136,7 +143,7 @@ function start(hot) {
   addEventListener('focusout', e => { if (e.target.closest?.('.panel')) typing = null; });
   addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) && !dialogOpen()) { e.preventDefault(); undo(); } if (e.key === 'Escape' && !dialogOpen()) { if (S.watch) stopWatch(); else if (S.arm) arm(null); else if (S.sel) pick(null); } });
   wide.addEventListener('change', () => render());
-  const opened = first => { if (!store.get(store.cur) || store.get(store.cur).gone) store.cur = store.list().sort((a, b) => b.at - a.at)[0]?.id || ''; if (!store.cur) { const I = build.newIdea(); I.fresh = true; store.save(I); store.cur = I.id; } S.opened = true; begin(); if (first) onOpen.forEach(f => f()); askConflict(); };
+  const opened = first => { if (!store.get(store.cur) || store.get(store.cur).gone) store.cur = store.list().sort((a, b) => b.at - a.at)[0]?.id || ''; if (!store.cur) { const I = build.newIdea(); I.fresh = true; store.save(I); store.cur = I.id; } S.opened = true; recall(); begin(); if (first) onOpen.forEach(f => f()); askConflict(); };
   const local = store.get(store.cur) || store.list()[0]; if (local) opened(false);
   store.connect(ok => { if (!S.opened) { opened(true); if (!ok && window.claude) say('Couldn’t reach your account. Anything you make here is saved on this device.'); } else { onOpen.forEach(f => f()); askConflict(); } said(saved); });
 }
@@ -144,5 +151,5 @@ function begin() {
   if (!lot && !no3d) { lot = createLot($('lot'), $('labs'), hands); if (!lot) { no3d = true; S.list = true; } else $('lot').addEventListener('lost3d', lose3d); }
   if (lot) { lot.sync(true); lot.size(); lot.center(true); } render(true); said(saved);
 }
-const hot = window.claude?.hot; hot?.snapshot?.(() => store.dump()); if (hot?.ready) hot.ready(start); else start(hot?.data);
+export function boot() { const hot = window.claude?.hot; hot?.snapshot?.(() => store.dump()); if (hot?.ready) hot.ready(start); else start(hot?.data); }
 window.__idea = { S, idea, report, lot: () => lot, store };   // for tests

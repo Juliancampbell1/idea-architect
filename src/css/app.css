@@ -12,7 +12,7 @@ input,textarea,select{width:100%;border:1.5px solid var(--line);border-radius:12
 textarea{resize:vertical;display:block}input[type=range]{padding:0;border:0;accent-color:var(--hot)}
 h1,h2,h3{line-height:1.15;margin:0;font-weight:700;text-wrap:balance}h1{font-size:23px}h2{font-size:18px;margin:20px 0 6px}h3{font-size:16px}
 p{margin:6px 0 12px}.mu{color:var(--mute);font-size:15px}
-.r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.n{flex-wrap:nowrap}.f{flex:1}.top{margin-top:12px}
+.r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.n{flex-wrap:nowrap}.n>button{flex:none}.f{flex:1}.top{margin-top:12px}
 label,.lb{display:block;font-size:14px;font-weight:500;margin:14px 0 4px}
 
 /* phone first: the lot on top, one sheet under it, five steps at the bottom */
@@ -32,7 +32,7 @@ label,.lb{display:block;font-size:14px;font-weight:500;margin:14px 0 4px}
 
 #bar,#row2,#tools{position:absolute;left:10px;right:10px;display:flex;gap:8px;pointer-events:none}#bar>*,#row2>button,#tools>*{pointer-events:auto}
 #bar{top:10px}#bar button,#tools button{background:#fff}#name{border-color:transparent;font-weight:700;max-width:420px;flex:1}
-#row2{top:60px;align-items:center}#pill{min-height:44px;background:var(--ink);color:#fff;font-size:14px;padding:6px 12px}#stat{color:#fff;font-size:13px;text-shadow:0 1px 3px #0b1c4a}
+#row2{top:60px;align-items:center;flex-wrap:wrap}#out{background:#fff;font-size:14px;padding:6px 12px;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pill{min-height:44px;background:var(--ink);color:#fff;font-size:14px;padding:6px 12px}#stat{color:#fff;font-size:13px;text-shadow:0 1px 3px #0b1c4a}
 @media(hover:hover){#pill:hover:not(:disabled){background:#22366f}}
 #tools{bottom:10px}.phone #tools{bottom:12px;gap:6px}#tools button{font-size:14px;padding:6px 11px}.phone #tools button{font-size:13.5px;padding:6px 8px}.phone #labs div{width:118px}#tools button[aria-pressed=true]{background:var(--ink);color:#fff}
 #hint{position:absolute;left:10px;bottom:62px;max-width:calc(100% - 20px);background:var(--ink);color:#fff;border-radius:12px;padding:7px 12px;font-weight:500;font-size:15px;pointer-events:none}#hint:empty{display:none}
